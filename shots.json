@@ -1,0 +1,6 @@
+[
+  { "name": "1-horizon-causeway.jpg", "query": "?shot=cover&seed=1" },
+  { "name": "2-skimmer-crossing.jpg", "query": "?shot=vehicle&seed=1" },
+  { "name": "3-landmark-calibration.jpg", "query": "?shot=onfoot&seed=1" },
+  { "name": "4-tide-atlas-routes.jpg", "query": "?shot=atlas&seed=1" }
+]

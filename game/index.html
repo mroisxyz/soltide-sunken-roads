@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLTIDE: The Sunken Roads</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="world-canvas" aria-label="Soltide 3D Open World"></canvas>
+
+  <!-- Diegetic Floating World Waypoint Markers -->
+  <div id="world-beacons-layer" aria-hidden="true"></div>
+
+  <!-- Compact Expedition HUD (unobtrusive, edge-anchored for open horizon framing) -->
+  <div id="hud-root">
+    <!-- Top-Center Compass Ribbon & Landmark Bearing -->
+    <div id="compass-strip">
+      <div id="compass-track"></div>
+      <div id="compass-needle"></div>
+      <div id="region-banner">
+        <span id="region-name">SUNDIAL HARBOR</span>
+        <span class="dot-sep">·</span>
+        <span id="biome-tag">COASTAL CAUSEWAY</span>
+      </div>
+    </div>
+
+    <!-- Top-Left Active Task & Route Forecast Card -->
+    <section id="task-panel" class="hud-glass">
+      <div class="task-header">
+        <span class="pill-badge" id="task-kind">MAIN EXPEDITION</span>
+        <span id="task-progress-count">2 / 5 TIDE-LOCKS</span>
+      </div>
+      <h2 id="task-title">Calibrate Bellkeeper's Tide-Lock</h2>
+      <p id="task-detail">Cross Oren Sunken Aqueduct before High Surge, or climb Vela Ridge.</p>
+      <div class="route-compare-strip">
+        <div class="route-pill active" id="route-tidal-pill">
+          <span class="route-dot tidal"></span>
+          <span id="route-tidal-label">Sunken Road · 310m · DRY 1m 48s</span>
+        </div>
+        <div class="route-pill" id="route-ridge-pill">
+          <span class="route-dot ridge"></span>
+          <span id="route-ridge-label">Highland Track · 560m · ALWAYS DRY</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top-Right Live Topographic Minimap + Tide Clock -->
+    <aside id="nav-cluster">
+      <div id="minimap-frame" class="hud-glass">
+        <canvas id="minimap-canvas" width="212" height="212"></canvas>
+        <div class="minimap-north">N</div>
+        <div id="minimap-coords">42°N · 18°E</div>
+      </div>
+      <div id="tide-wind-strip" class="hud-glass">
+        <div class="tide-gauge-row">
+          <span class="gauge-icon">≈</span>
+          <div class="gauge-copy">
+            <div class="gauge-top">
+              <span id="tide-state-label">LOW TIDE · CAUSEWAYS EXPOSED</span>
+              <span id="tide-level-readout">-1.2m</span>
+            </div>
+            <div class="tide-bar-bg"><div id="tide-bar-fill"></div></div>
+          </div>
+        </div>
+        <div class="wind-row">
+          <span class="wind-arrow" id="wind-arrow">➤</span>
+          <span id="wind-readout">TRADE WIND 14 kt NE · SAIL BOOST</span>
+          <span id="time-readout">16:40</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left Character / Vehicle Telemetry & Controls -->
+    <div id="traversal-panel" class="hud-glass">
+      <div class="mode-tabs">
+        <span class="mode-chip" id="mode-foot">ON FOOT</span>
+        <span class="mode-chip" id="mode-glider">GLIDER</span>
+        <span class="mode-chip" id="mode-skimmer">TIDE-SKIMMER</span>
+      </div>
+      <div class="telemetry-row">
+        <div class="speed-block">
+          <span id="speed-value">0</span>
+          <span class="speed-unit">KT</span>
+        </div>
+        <div class="bars-stack">
+          <div class="meter-line">
+            <span class="meter-label" id="primary-bar-label">STAMINA</span>
+            <div class="meter-track"><div class="meter-fill stamina" id="primary-bar-fill"></div></div>
+          </div>
+          <div class="meter-line">
+            <span class="meter-label" id="secondary-bar-label">SAIL BOOST</span>
+            <div class="meter-track"><div class="meter-fill boost" id="secondary-bar-fill"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-micro">
+        <span id="stat-landmarks">Landmarks 4/9</span>
+        <span>·</span>
+        <span id="stat-relics">Ebb Relics 5/18</span>
+        <span>·</span>
+        <span id="stat-contracts">Contracts 2/4</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Context Action Prompt & Discovery Toast -->
+    <div id="center-prompts">
+      <div id="discovery-toast" class="hidden">
+        <div class="toast-kicker" id="toast-kicker">LANDMARK DISCOVERED</div>
+        <div class="toast-title" id="toast-title">Sunken Aqueduct of Oren</div>
+        <div class="toast-sub" id="toast-sub">Ancient limestone causeway revealed below -0.3m tide.</div>
+      </div>
+      <div id="interaction-prompt" class="hidden">
+        <kbd id="prompt-key">E</kbd>
+        <span id="prompt-text">Board Tide-Skimmer</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Compact Key Hints -->
+    <div id="controls-strip" class="hud-glass">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>Shift</kbd> Sprint/Boost</span>
+      <span><kbd>Space</kbd> Jump/Glide</span>
+      <span><kbd>E</kbd> Skimmer/Interact</span>
+      <span><kbd>V</kbd> Recall</span>
+      <span><kbd>Q</kbd> Pulse</span>
+      <span><kbd>M</kbd> Atlas</span>
+      <span><kbd>T</kbd> Shift Tide</span>
+      <span><kbd>J</kbd> Codex</span>
+    </div>
+  </div>
+
+  <!-- Interactive Translucent Cartographer's World Atlas (M) -->
+  <div id="atlas-overlay" class="overlay-backdrop hidden" role="dialog" aria-label="Cartographer World Atlas">
+    <div id="atlas-shell">
+      <div id="atlas-map-column">
+        <div class="atlas-topbar">
+          <div>
+            <div class="atlas-kicker">SOLTIDE ARCHIPELAGO · CARTOGRAPHER'S TIDE CHART</div>
+            <h1 class="atlas-title">The Sunken Roads Atlas</h1>
+          </div>
+          <div class="atlas-tide-sim">
+            <label for="atlas-tide-slider">PREVIEW TIDE LEVEL: <strong id="atlas-tide-val">-1.2m (LOW)</strong></label>
+            <input id="atlas-tide-slider" type="range" min="-1.6" max="1.4" step="0.1" value="-1.2" />
+          </div>
+        </div>
+        <div id="atlas-canvas-wrap">
+          <canvas id="atlas-canvas" width="760" height="580"></canvas>
+          <div class="atlas-legend">
+            <span><i class="leg-swatch tidal"></i> Sunken Tidal Causeway</span>
+            <span><i class="leg-swatch highland"></i> Highland Ridge Road</span>
+            <span><i class="leg-swatch route"></i> Active Plotted Route</span>
+            <span><i class="leg-swatch landmark"></i> Tide-Lock Landmark</span>
+            <span><i class="leg-swatch relic"></i> Ebb-Tide Relic</span>
+            <span><i class="leg-swatch skimmer"></i> Tide-Skimmer</span>
+          </div>
+        </div>
+      </div>
+      <aside id="atlas-sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-label">SELECTED ROUTE COMPARISON</div>
+          <h3 id="atlas-dest-name">Bellkeeper's Lighthouse</h3>
+          <p id="atlas-dest-lore">Clifftop spiral beacon guarding the Western Reef. Its Tide-Lock aligns the outer channel.</p>
+          <div class="atlas-route-cards">
+            <button class="route-choice-btn active" id="btn-choose-tidal" type="button">
+              <div class="rc-top"><span>Sunken Causeway</span><span class="rc-tag dry" id="atlas-tidal-status">DRY · 1m 48s</span></div>
+              <div class="rc-meta" id="atlas-tidal-meta">310m · Skimmer 14s · 3 Ebb Relics along route</div>
+            </button>
+            <button class="route-choice-btn" id="btn-choose-ridge" type="button">
+              <div class="rc-top"><span>Highland Switchback</span><span class="rc-tag safe">ALL-TIDE</span></div>
+              <div class="rc-meta" id="atlas-ridge-meta">560m · Glider thermals · Safe during High Surge</div>
+            </button>
+          </div>
+          <div class="atlas-actions">
+            <button id="btn-set-waypoint" class="btn-primary" type="button">Set Active Route</button>
+            <button id="btn-fast-travel" class="btn-secondary" type="button">Fast Travel (Waystone)</button>
+          </div>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-label">EXPEDITION LEDGER (9 LANDMARKS)</div>
+          <div id="atlas-landmark-list"></div>
+        </div>
+        <button id="btn-close-atlas" class="btn-close-overlay" type="button">Close Atlas (M)</button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Field Codex & Contracts Overlay (J) -->
+  <div id="codex-overlay" class="overlay-backdrop hidden" role="dialog" aria-label="Field Codex and Contracts">
+    <div id="codex-shell">
+      <div class="atlas-topbar">
+        <div>
+          <div class="atlas-kicker">TIDE-SURVEYOR'S LOGBOOK</div>
+          <h1 class="atlas-title">Contracts, Landmarks & Ebb Relics</h1>
+        </div>
+        <button id="btn-close-codex" class="btn-secondary" type="button">Close (J)</button>
+      </div>
+      <div id="codex-grid">
+        <div class="codex-col">
+          <h3>Active Tide-Lock Tasks & NPC Contracts</h3>
+          <div id="codex-contracts-list"></div>
+        </div>
+        <div class="codex-col">
+          <h3>Discovered Landmarks & Vista Notes</h3>
+          <div id="codex-landmarks-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay (hidden cleanly when playing or in screenshot mode) -->
+  <div id="title-overlay">
+    <div id="title-card">
+      <div class="title-kicker">OPEN WORLD EXPLORATION · TIDAL ARCHIPELAGO</div>
+      <h1 class="title-logo">SOLTIDE</h1>
+      <div class="title-sub">THE SUNKEN ROADS</div>
+      <p class="title-blurb">
+        Every tide uncovers ancient stone causeways and floods lowland shortcuts across nine monumental landmarks.
+        Explore on foot with your Wind-Glider or ride your sail-rigged Tide-Skimmer across the breathing sea.
+      </p>
+      <div class="title-features">
+        <span>9 Monumental Landmarks</span>
+        <span>Dynamic Tide & Trade Winds</span>
+        <span>On-Foot + Glider + Tide-Skimmer</span>
+        <span>Dual-Route Tidal Atlas</span>
+      </div>
+      <button id="btn-play" class="btn-launch" type="button">EMBARK INTO THE REACH</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
