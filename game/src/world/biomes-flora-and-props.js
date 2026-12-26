@@ -18,6 +18,7 @@ function makeRand(seed) {
 }
 
 export const THERMAL_UPDRAFTS = [
+  { x: 204, z: 135, radius: 13, topY: 64 },
   { x: 205, z: 96, radius: 13, topY: 64 },
   { x: 168, z: 146, radius: 13, topY: 62 },
   { x: -130, z: -170, radius: 12, topY: 64 },

@@ -236,11 +236,12 @@ export class GameSessionAndInput {
     }
 
     if (this.shotMode === 'onfoot') {
-      // SHOT 3 (ON-FOOT LANDMARK & TASK CALIBRATION AT WARM GOLDEN DUSK):
-      // Wide sunlit-dusk bluff framing full Bellkeeper's Lighthouse + rotating beam, full-body
-      // Explorer calibrating the glowing Tide-Lock pedestal in a shower of golden sparks, parked
-      // Tide-Skimmer at the cliff trailhead, and High Surge (+1.2m) flooding the low sea below!
-      tideCycle.setPreset(0.45, 17.9, Math.PI * 0.18);
+      // SHOT 3 (WIND-GLIDER & ON-FOOT CANYON THERMAL FLIGHT AT HIGH SURGE):
+      // Radically distinct crimson Ochre Mesa biome at golden-amber dusk!
+      // Explorer soaring on deployed striped Wind-Glider through glowing thermal updraft rings
+      // toward the colossal Windharp Canyon Twin Arches & Giant Singing Sails, while High Surge
+      // (+1.3m) floods the sunken causeways and our Tide-Skimmer waits on the canyon rim below!
+      tideCycle.setPreset(0.45, 17.8, Math.PI * 0.18);
       questState.applyShowcaseProgress(
         ['oren_aqueduct', 'salt_amphitheater', 'bellkeeper_lighthouse'],
         ['sundial_spire', 'oren_aqueduct', 'vela_terraces', 'salt_amphitheater', 'bellkeeper_lighthouse', 'windharp_canyon'],
@@ -252,42 +253,59 @@ export class GameSessionAndInput {
       landmarksApi.setTideLockCalibrated('bellkeeper_lighthouse', true);
       relicsSystem.setCollectedCountForShowcase(10);
 
-      const ex = -227.0;
-      const ez = -114.5;
-      const ey = sampleTerrainHeight(ex, ez);
+      const ex = 203.0;
+      const ez = 136.5;
+      const groundUnder = sampleTerrainHeight(ex, ez);
+      const ey = groundUnder + 10.5;
       explorer.position.set(ex, ey, ez);
-      explorer.yaw = -2.65;
+      explorer.yaw = 2.34;
+      explorer.grounded = false;
       explorer.visible = true;
+      explorer.velocity.set(Math.sin(explorer.yaw) * 14, 1.2, Math.cos(explorer.yaw) * 14);
       explorer.mesh.position.copy(explorer.position);
-      explorer.mesh.rotation.y = explorer.yaw;
+      explorer.mesh.rotation.set(0.08, explorer.yaw, -0.14);
+      explorer.leftArm.rotation.x = -2.6;
+      explorer.rightArm.rotation.x = -2.6;
 
-      const sx = -211.5;
-      const sz = -119.5;
+      windGlider.active = true;
+      windGlider.inThermal = true;
+      windGlider.bankAngle = -0.16;
+      windGlider.wingGroup.visible = true;
+      windGlider.wingGroup.rotation.z = -0.16;
+
+      // Parked Tide-Skimmer clearly visible on the canyon overlook trail below!
+      const sx = 210.5;
+      const sz = 127.5;
       const sy = sampleTerrainHeight(sx, sz);
       skimmer.occupied = false;
       skimmer.position.set(sx, sy, sz);
-      skimmer.yaw = -2.05;
+      skimmer.yaw = 2.05;
       skimmer.mesh.position.copy(skimmer.position);
       skimmer.mesh.rotation.set(0, skimmer.yaw, 0);
-      skimmer.sailAssembly.rotation.y = 0.72;
+      skimmer.sailAssembly.rotation.y = 0.65;
 
-      wayfinder.setDestination('windharp_canyon', 'highland', ex, ez);
-      for (let i = 0; i < 20; i++) {
-        particles.emitBurst(-231, ey + 3.4, -122, 'spark', 3);
+      wayfinder.setDestination('windharp_canyon', 'highland', sx, sz);
+
+      // Glowing glider slipstream & canyon sparks
+      for (let i = 0; i < 12; i++) {
+        particles.emitBurst(ex - Math.sin(explorer.yaw) * (1.5 + i * 0.7), ey + 2.2, ez - Math.cos(explorer.yaw) * (1.5 + i * 0.7), 'wind', 2);
+      }
+      for (let i = 0; i < 10; i++) {
+        particles.emitBurst(222, sampleTerrainHeight(222, 129) + 3.4, 129, 'spark', 2);
       }
       particles.update(0.05);
 
       toasts.showToast(
-        'TIDE-LOCK CALIBRATED',
-        'Bellkeeper\'s Lighthouse',
-        'Resonance beam linked to Tideclock Spire (3/5). High Surge rising — take Vela Highland Track next.',
+        'HIGH SURGE · CANYON THERMAL ACTIVE',
+        'Windharp Canyon',
+        'Lowlands flooded (+1.3m). Ride canyon updrafts on your Wind-Glider to calibrate the Harp Tide-Lock.',
         20,
       );
 
-      this.cameraRig.yaw = -2.35;
+      this.cameraRig.yaw = 2.34;
       this.cameraRig.setStaticShowcasePose(
-        new THREE.Vector3(-191, ey + 17.5, -75),
-        new THREE.Vector3(-232, ey + 17.0, -124),
+        new THREE.Vector3(190.5, ey + 4.4, 148.5),
+        new THREE.Vector3(222, groundUnder + 14.0, 116),
         58,
       );
       return true;
